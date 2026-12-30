@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>競艇AIラボ</title>
+<style>
+:root{--bg:#0b1220;--panel:#141f30;--panel2:#1b2a3e;--line:#2b3b52;--text:#edf3fb;--muted:#9fb0c5;--accent:#57d3b0;--blue:#78aefc}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b2d,#080e18 60%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+header{padding:22px 18px 18px;border-bottom:1px solid var(--line);background:#101a2a}
+.kicker{font-size:11px;letter-spacing:.18em;color:var(--accent);font-weight:800}.brand{font-size:25px;font-weight:850;margin:5px 0}.sub{color:var(--muted);font-size:12px}
+main{max-width:760px;margin:auto;padding:16px;display:grid;gap:14px}
+nav{display:flex;gap:8px;overflow:auto;padding-bottom:2px}
+nav button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 14px;border-radius:12px;font-weight:700;white-space:nowrap}
+nav button.active,.btn.primary{background:var(--accent);color:#06251e;border-color:var(--accent)}
+.panel{background:rgba(20,31,48,.96);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 12px 28px #0003}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;background:#0c1625;border:1px solid var(--line);border-radius:10px;padding:11px;color:var(--text);font:inherit}
+textarea{min-height:72px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}
+.btn{cursor:pointer}.btn.primary{width:100%;margin-top:14px}.btn.danger{color:#ffb5b5}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:12px}.chip{display:inline-block;background:#22364b;color:#bcd4ef;border-radius:999px;padding:4px 8px;font-size:11px;margin:2px}
+.lanes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.lane{border:1px solid var(--line);border-radius:12px;padding:10px;background:#0e1928}
+.lanehead{display:flex;align-items:center;gap:7px;font-weight:800}.number{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:#111;font-size:13px}
+.l1{background:#fff}.l2{background:#222;color:#fff}.l3{background:#e94b4b;color:#fff}.l4{background:#3687e8;color:#fff}.l5{background:#f4d34e}.l6{background:#31b77a;color:#fff}
+.result{border-left:3px solid var(--accent);padding:10px 12px;background:#102438;border-radius:0 10px 10px 0;margin:9px 0}
+.stat{font-size:23px;font-weight:850}.small{font-size:11px;color:var(--muted)}
+.profile{padding:11px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#0f1a29}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:4px 10px 24px}
+@media(min-width:600px){.lanes{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="kicker">BOAT RACE · ANALYSIS LAB</div><div class="brand">競艇AIラボ</div><div class="sub">選手のクセ × 枠番 × 展開を記録・分析する試作アプリ</div></header>
+<main>
+<nav>
+<button class="active" data-tab="race">レース分析</button>
+<button data-tab="players">選手データ</button>
+<button data-tab="guide">使い方</button>
+</nav>
+<section id="race" class="panel">
+<h2>今日のレースを組み立てる</h2>
+<div class="grid">
+<div><label>開催場</label><input id="venue" placeholder="例：住之江"></div>
+<div><label>レース番号</label><input id="raceNo" placeholder="例：12R"></div>
+</div>
+<label>6艇の選手名・登録番号（任意）</label>
+<div id="raceLanes" class="lanes"></div>
+<label>水面・気象メモ</label><input id="water" placeholder="例：追い風3m、波高3cm">
+<button class="btn primary" id="analyze">6艇の特性から展開を分析</button>
+<div id="analysisOut" style="margin-top:14px"></div>
+<p class="small">※現段階は登録データを使うルールベース試作です。実際の着順予測AIや自動映像解析ではありません。</p>
+</section>
+
+<section id="players" class="panel hidden">
+<h2>選手の特性データベース</h2>
+<p class="muted">選手ごとの走り方を登録。登録した情報はこの端末のブラウザに保存されます。</p>
+<label>選手名</label><input id="pname" placeholder="例：山田 太郎">
+<label>登録番号（任意）</label><input id="pid" placeholder="例：0000">
+<div class="grid">
+<div><label>1マークの特徴</label><select id="turn"><option>減速して小さく回る</option><option>全速で握って回る</option><option>差しを狙う</option><option>外に流れやすい</option><option>状況によって使い分ける</option><option>まだ不明</option></select></div>
+<div><label>得意な戦法</label><select id="style"><option>逃げ主体</option><option>差し主体</option><option>まくり主体</option><option>まくり差し主体</option><option>柔軟型</option><option>まだ不明</option></select></div>
+<div><label>スタート特性</label><select id="start"><option>安定型</option><option>早仕掛け型</option><option>慎重型</option><option>ムラがある</option><option>まだ不明</option></select></div>
+<div><label>確信度</label><select id="confidence"><option value="低">低（観察数少）</option><option value="中" selected>中</option><option value="高">高（複数レースで確認）</option></select></div>
+</div>
+<label>観察メモ・根拠</label><textarea id="note" placeholder="例：直近5走で1マークは握らず、減速して小さく回る場面が複数回あった"></textarea>
+<button class="btn primary" id="savePlayer">選手データを保存</button>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px"><h3>登録済み選手</h3><button class="btn" id="export">データを書き出す</button></div>
+<div id="playerList"></div>
+</section>
+
+<section id="guide" class="panel hidden">
+<h2>この試作品でできること</h2>
+<div class="result"><b>1. 選手特性を蓄積</b><br><span class="muted">旋回・戦法・スタート・確信度・観察メモを保存。</span></div>
+<div class="result"><b>2. 6艇の特徴を並べる</b><br><span class="muted">登録選手を各コースに割り当て、展開の仮説を表示。</span></div>
+<div class="result"><b>3. 予想と結果を照合する（次段階）</b><br><span class="muted">実際のレース結果を記録し、特徴の当たり外れを検証する。</span></div>
+<p class="muted">注意：選手の特徴は固定的な性格ではなく、場・風・モーター・進入・相手関係で変わります。観察根拠とサンプル数を残し、断定しない設計にします。</p>
+</section>
+</main>
+<footer>競艇AIラボ · 試作 v0.1 · データは端末内に保存</footer>
+<script>
+const KEY='boat_ai_lab_players_v1';
+let players=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+ ['race','players','guide'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));
+});
+function laneMarkup(){
+ $('raceLanes').innerHTML=Array.from({length:6},(_,i)=>`<div class="lane"><div class="lanehead"><span class="number l${i+1}">${i+1}</span><span>コース</span></div><label>選手を選択</label><select id="lane${i}"><option value="">未登録・手入力なし</option>${players.map((p,j)=>`<option value="${j}">${esc(p.name)}${p.id?'（'+esc(p.id)+'）':''}</option>`).join('')}</select><label>選手名（未登録の場合）</label><input id="manual${i}" placeholder="選手名"></div>`).join('');
+}
+function renderPlayers(){
+ $('playerList').innerHTML=players.length?players.map((p,i)=>`<div class="profile"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.name)} <span class="small">${esc(p.id)}</span></b><button class="btn danger" data-del="${i}">削除</button></div><div><span class="chip">${esc(p.turn)}</span><span class="chip">${esc(p.style)}</span><span class="chip">${esc(p.start)}</span><span class="chip">確信度：${esc(p.confidence)}</span></div><div class="small">${esc(p.note)}</div></div>`).join(''):'<p class="muted">まだ選手データは登録されていません。</p>';
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{players.splice(+b.dataset.del,1);save();});
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(players));renderPlayers();laneMarkup();}
+$('savePlayer').onclick=()=>{
+ const name=$('pname').value.trim();if(!name){alert('選手名を入力してください');return;}
+ players.push({name,id:$('pid').value.trim(),turn:$('turn').value,style:$('style').value,start:$('start').value,confidence:$('confidence').value,note:$('note').value.trim()});
+ save();['pname','pid','note'].forEach(id=>$(id).value='');alert('選手データを保存しました');
+};
+$('export').onclick=()=>{
+ const blob=new Blob([JSON.stringify(players,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='boat-ai-players.json';a.click();URL.revokeObjectURL(a.href);
+};
+$('analyze').onclick=()=>{
+ const entries=Array.from({length:6},(_,i)=>{
+  const idx=$('lane'+i).value,manual=$('manual'+i).value.trim();
+  return {lane:i+1,p:idx!==''?players[+idx]:null,name:idx!==''?players[+idx].name:manual||'未登録',};
+ });
+ const filled=entries.filter(x=>x.p);
+ let lines=[];
+ const inner=filled.filter(x=>x.lane<=3);
+ const outer=filled.filter(x=>x.lane>=4);
+ const slow=inner.filter(x=>x.p.turn==='減速して小さく回る');
+ const grip=inner.filter(x=>x.p.turn==='全速で握って回る');
+ const sashi=entries.filter(x=>x.p&&x.p.style==='差し主体');
+ const makuri=entries.filter(x=>x.p&&(x.p.style==='まくり主体'||x.p.style==='まくり差し主体'));
+ if(slow.length) lines.push(`${slow.map(x=>x.lane+'号艇').join('・')}は「減速して小さく回る」登録。内側なら、ターン出口での位置取りや差し場が生まれるかを確認。`);
+ if(grip.length) lines.push(`${grip.map(x=>x.lane+'号艇').join('・')}は「全速で握る」登録。外側の艇や隣の艇の連動に注目。`);
+ if(sashi.length) lines.push(`${sashi.map(x=>x.lane+'号艇').join('・')}は差し主体。前の艇が流れる展開で差し場ができるかが観察ポイント。`);
+ if(makuri.length) lines.push(`${makuri.map(x=>x.lane+'号艇').join('・')}はまくり系。スタート隊形と内側の抵抗、外の連動を確認。`);
+ if(!lines.length) lines.push('登録済みの特性が少ないため、現時点では展開仮説を作れません。選手データを登録してください。');
+ const confidence=filled.filter(x=>x.p.confidence==='高').length;
+ $('analysisOut').innerHTML=`<div class="result"><b>${esc($('venue').value||'開催場未入力')} ${esc($('raceNo').value||'レース未入力')} · 展開メモ</b><p>${lines.map(esc).join('<br><br>')}</p></div><h3>6艇の登録状況</h3>${entries.map(x=>`<div class="profile"><b>${x.lane}号艇：${esc(x.name)}</b><div class="small">${x.p?esc(x.p.turn)+' / '+esc(x.p.style)+' / スタート：'+esc(x.p.start)+' / 確信度：'+esc(x.p.confidence):'特性データなし'}</div></div>`).join('')}<p class="muted">登録済み ${filled.length}/6艇 · 確信度「高」 ${confidence}艇 · 水面メモ：${esc($('water').value||'未入力')}</p><p class="small">これは登録情報から作った展開仮説です。着順・的中確率を算出する機能はまだありません。</p>`;
+};
+renderPlayers();laneMarkup();
+</script>
+</body></html>
